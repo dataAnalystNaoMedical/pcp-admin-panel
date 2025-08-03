@@ -1,0 +1,90 @@
+/* Base metric card structure */
+.metric-card {
+    transform: translateY(0);
+    transition: all 0.3s ease;
+    border-radius: 8px;
+    padding: 20px;
+    color: white;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+/* Ocean Breeze - Cool blues with depth */
+.metric-card.ocean-breeze {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+/* Sunset Glow - Warm oranges and reds */
+.metric-card.sunset-glow {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+/* Forest Canopy - Deep greens with earthiness */
+.metric-card.forest-canopy {
+    background: linear-gradient(135deg, #43cea2 0%, #185a9d 100%);
+}
+
+/* Corporate Steel - Professional grays and blues */
+.metric-card.corporate-steel {
+    background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+}
+
+/* Midnight Aurora - Dark purples with mystery */
+.metric-card.midnight-aurora {
+    background: linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%);
+}
+
+/* Golden Hour - Warm yellows and oranges */
+.metric-card.golden-hour {
+    background: linear-gradient(135deg, #fdcb6e 0%, #e17055 100%);
+}
+
+/* Tech Mint - Modern greens with freshness */
+.metric-card.tech-mint {
+    background: linear-gradient(135deg, #00cec9 0%, #55a3ff 100%);
+}
+
+/* Royal Velvet - Luxury purples and magentas */
+.metric-card.royal-velvet {
+    background: linear-gradient(135deg, #fd79a8 0%, #e84393 100%);
+}
+
+/* Storm Cloud - Sophisticated grays with power */
+.metric-card.storm-cloud {
+    background: linear-gradient(135deg, #636e72 0%, #2d3436 100%);
+}
+
+/* Electric Lime - Vibrant greens with energy */
+.metric-card.electric-lime {
+    background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);
+}
+
+/* Crimson Edge - Bold reds with intensity */
+.metric-card.crimson-edge {
+    background: linear-gradient(135deg, #e17055 0%, #d63031 100%);
+}
+
+/* Arctic Blue - Cool and clean */
+.metric-card.arctic-blue {
+    background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+}
+
+/* Ember Flame - Fiery oranges and deep reds */
+.metric-card.ember-flame {
+    background: linear-gradient(135deg, #fd7f1c 0%, #d63031 100%);
+}
+
+/* Sage Wisdom - Muted greens with sophistication */
+.metric-card.sage-wisdom {
+    background: linear-gradient(135deg, #81ecec 0%, #00b894 100%);
+}
+
+/* Plum Shadow - Rich purples with elegance */
+.metric-card.plum-shadow {
+    background: linear-gradient(135deg, #a29bfe 0%, #74b9ff 100%);
+}
+
+/* Usage Examples:
+<div class="metric-card ocean-breeze">Ocean Breeze Theme</div>
+<div class="metric-card sunset-glow">Sunset Glow Theme</div>
+<div class="metric-card forest-canopy">Forest Canopy Theme</div>
+*/
