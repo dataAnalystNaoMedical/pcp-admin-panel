@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PCP Admin Dashboard - Patient Forms</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <link rel="stylesheet" href="top-cards.css" />
+    <style>
+        /* Custom CSS for enhanced styling */
+        /* .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transform: translateY(0);
+            transition: all 0.3s ease;
+        } */
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .table-row:hover {
+            background-color: #f8fafc;
+            transform: scale(1.01);
+            transition: all 0.2s ease;
+        }
+
+        .status-badge {
+            border-radius: 9999px;
+            padding: 0.25rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .status-completed {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+
+        .status-viewed {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+
+        .status-sent {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-pending {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-filter-btn {
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+
+        .toast {
+            transform: translateX(100%);
+            transition: transform 0.3s ease-in-out;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .loading-spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .action-button {
+            transition: all 0.2s ease;
+            transform: scale(1);
+        }
+
+        .action-button:hover {
+            transform: scale(1.05);
+        }
+
+        .checkbox-custom {
+            appearance: none;
+            width: 1.25rem;
+            height: 1.25rem;
+            border: 2px solid #d1d5db;
+            border-radius: 0.25rem;
+            background-color: white;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .checkbox-custom:checked {
+            background-color: #3b82f6;
+            border-color: #3b82f6;
+        }
+
+        .checkbox-custom:checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+
+        /* multiple patients modal */
+        #multiple-selected-patients-modal .modal-content {
+            max-height: calc(500px - 120px);
+            /* Account for header/footer */
+        }
+
+        /* Add this if you need to ensure modal stays centered on all screens */
+        #multiple-selected-patients-modal {
+            pointer-events: none;
+            /* Allows clicks to pass through when hidden */
+        }
+
+        #multiple-selected-patients-modal>div:last-child {
+            pointer-events: auto;
+            /* Re-enable clicks for modal content */
+        }
+
+        /* Optional: smoother backdrop transition */
+        #multiple-selected-patients-modal {
+            transition: opacity 0.3s ease;
+        }
+
+        #multiple-selected-patients-modal:not(.hidden) {
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen">
+    <!-- Fixed Header -->
+    <header class="bg-white shadow-md border-b border-gray-200 fixed top-0 left-0 right-0 z-50">
+        <div class="mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo/Title -->
+                <div class="flex items-center">
+                    <i class="fas fa-chart-line text-blue-600 text-2xl mr-3"></i>
+                    <h1 class="text-xl font-bold text-gray-900">PCP Admin Dashboard</h1>
+                </div>
+
+                <!-- User Profile -->
+                <div class="flex items-center space-x-4">
+                    <div class="text-right">
+                        <p class="text-sm font-medium text-gray-900" id="user-name">John Doe</p>
+                        <p class="text-xs text-gray-500" id="user-email">john.doe@example.com</p>
+                    </div>
+                    <div class="relative">
+                        <img class="h-10 w-10 rounded-full border-2 border-blue-500"
+                            src="https://ui-avatars.com/api/?name=John+Doe&background=3b82f6&color=fff"
+                            alt="User Avatar" id="user-avatar">
+                        <span
+                            class="absolute -bottom-1 -right-1 h-4 w-4 bg-green-400 border-2 border-white rounded-full"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="pt-16">
+        <!-- Metrics Section -->
+        <section class="mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">Overall Metrics</h2>
+                <p class="text-gray-600">Real-time overview of form submissions and activities</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <!-- Total Submissions Card -->
+                <div class="metric-card rounded-xl p-6 text-white" id="total-submissions-card">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-white/80 text-sm font-medium">Total Submissions</p>
+                            <p class="text-3xl font-bold mt-2" id="total-submissions">0</p>
+                            <p class="text-white/60 text-xs mt-1">↗ +12% from last week</p>
+                        </div>
+                        <div class="bg-white/20 rounded-full p-3">
+                            <i class="fas fa-file-alt text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Total Links Sent Card -->
+                <div class="metric-card rounded-xl p-6 text-white" id="total-links-card">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-white/80 text-sm font-medium">Total Links Sent</p>
+                            <p class="text-3xl font-bold mt-2" id="total-links">0</p>
+                            <p class="text-white/60 text-xs mt-1">↗ +8% from last week</p>
+                        </div>
+                        <div class="bg-white/20 rounded-full p-3">
+                            <i class="fas fa-link text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Total Forms Viewed Card -->
+                <div class="metric-card rounded-xl p-6 text-white" id="total-views-card">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-white/80 text-sm font-medium">Total Forms Viewed</p>
+                            <p class="text-3xl font-bold mt-2" id="total-views">0</p>
+                            <p class="text-white/60 text-xs mt-1">↗ +15% from last week</p>
+                        </div>
+                        <div class="bg-white/20 rounded-full p-3">
+                            <i class="fas fa-eye text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Table Section -->
+        <!-- Table Section -->
+        <section class="mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+            <div class="bg-white rounded-xl shadow-lg border border-gray-200">
+                <!-- Header -->
+                <div
+                    class="px-6 py-5 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-900">Patient Form Logs</h3>
+                        <p class="text-sm text-gray-500">Manage and track form submissions</p>
+                    </div>
+                    <button id="bulk-action-btn"
+                        class="hidden bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition">
+                        <i class="fas fa-paper-plane mr-2"></i>
+                        Send To Multiple
+                    </button>
+                </div>
+
+                <!-- Search and Filters -->
+                <div class="px-6 py-4 border-b border-gray-100">
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+                        <!-- Search Input -->
+                        <div class="relative w-full sm:max-w-xs">
+                            <input type="text" id="search-input"
+                                class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="Search...">
+                            <div class="absolute left-3 top-2.5 text-gray-400">
+                                <i class="fas fa-search"></i>
+                            </div>
+                        </div>
+                        <!-- filtering based on views -->
+
+                        <div class="w-full sm:w-96 flex space-x-2">
+                            <button
+                                class="status-filter-btn bg-blue-500 text-white text-sm font-medium py-2 px-4 rounded-full"
+                                data-status="">
+                                All Statuses
+                            </button>
+                            <button
+                                class="status-filter-btn bg-gray-200 text-gray-700 text-sm font-medium py-2 px-4 rounded-full hover:bg-gray-300"
+                                data-status="COMPLETED">
+                                Completed
+                            </button>
+                            <button
+                                class="status-filter-btn bg-gray-200 text-gray-700 text-sm font-medium py-2 px-4 rounded-full hover:bg-gray-300"
+                                data-status="VIEWED">
+                                Viewed
+                            </button>
+                            <button
+                                class="status-filter-btn bg-gray-200 text-gray-700 text-sm font-medium py-2 px-4 rounded-full hover:bg-gray-300"
+                                data-status="SENT">
+                                Sent
+                            </button>
+                        </div>
+
+                        <!-- Hidden dropdown that still drives the actual filtering -->
+                        <div class="hidden">
+                            <select id="status-filter"
+                                class="w-full pl-3 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">All Statuses</option>
+                                <option value="COMPLETED">Completed</option>
+                                <option value="VIEWED">Viewed</option>
+                                <option value="SENT">Sent</option>
+                            </select>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200" id="main-table">
+                        <thead class="bg-gray-50">
+                            <tr id="table-header-row">
+                                <th
+                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <input type="checkbox" id="select-all-checkbox" class="checkbox-custom">
+                                </th>
+                                <!-- More headers dynamically added -->
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200" id="table-body">
+                            <!-- Dynamic rows -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Footer / Pagination -->
+                <div class="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div class="text-sm text-gray-700">
+                        Showing <span id="showing-from">1</span> to <span id="showing-to">10</span> of <span
+                            id="total-records">0</span> results
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="page-info" class="text-sm text-gray-700">Page 1 of 10</span>
+                        <div class="flex gap-2">
+                            <button id="pagination-prev"
+                                class="px-3 py-1 border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+                                Previous
+                            </button>
+                            <button id="pagination-next"
+                                class="px-3 py-1 border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+                                Next
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Patient Info Modal -->
+    <div id="patient-info-modal" class="fixed inset-0 z-60 hidden">
+        <div class="modal-backdrop absolute inset-0" onclick="closePatientInfoModal()"></div>
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-96 overflow-y-auto relative">
+                <!-- Modal Header -->
+                <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                    <h3 class="text-xl font-semibold text-gray-900">
+                        <i class="fas fa-info-circle text-blue-600 mr-2"></i>
+                        Patient Details
+                    </h3>
+                    <button onclick="closePatientInfoModal()"
+                        class="text-gray-400 hover:text-gray-600 transition-colors">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+
+                <!-- Modal Content -->
+                <div class="p-6" id="patient-info-content">
+                    <!-- Content will be dynamically populated -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Generic Loading Modal -->
+    <div id="loading-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop absolute inset-0"></div>
+        <div class="flex items-center justify-center min-h-screen">
+            <div class="bg-white rounded-xl shadow-2xl p-8 text-center">
+                <div class="loading-spinner mx-auto mb-4"></div>
+                <p class="text-gray-700 font-medium" id="loading-message">Processing...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-container" class="fixed top-20 right-4 z-50 hidden">
+        <div id="toast"
+            class="toast bg-green-500 text-white rounded-lg shadow-lg border-l-4 border-green-700 p-4 max-w-sm">
+            <div class="flex items-center">
+                <!-- Icon -->
+                <div class="flex-shrink-0">
+                    <svg id="toast-icon" class="h-6 w-6 text-white" xmlns="http://www.w3.org/2000/svg"
+                        fill="currentColor" viewBox="0 0 20 20">
+                        <!-- checkmark -->
+                        <path fill-rule="evenodd"
+                            d="M16.707 5.293a1 1 0 00-1.414 0L8 12.586 4.707 9.293a1 1 0 00-1.414 1.414l4 4a1 1 0 001.414 0l8-8a1 1 0 000-1.414z"
+                            clip-rule="evenodd" />
+                    </svg>
+                </div>
+
+                <!-- Message -->
+                <div class="ml-3">
+                    <p id="toast-message" class="text-sm font-medium text-white">Success!</p>
+                </div>
+
+                <!-- Close Button -->
+                <div class="ml-auto pl-3">
+                    <button onclick="hideToast()" class="text-white hover:text-gray-200">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd"
+                                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                                clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- for send to multiple modal -->
+
+    <!-- Multiple Selection Modal -->
+    <div id="multiple-selected-patients-modal" class="fixed inset-0 z-70 hidden">
+        <div onclick="closeMultipleSelectionModal()" class="modal-backdrop absolute"></div>
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-2xl w-full max-w-md max-h-[500px] flex flex-col">
+                <!-- Modal Header -->
+                <div class="p-6 border-b border-gray-200">
+                    <h3 class="text-xl font-semibold text-gray-900">
+                        <i class="fas fa-users text-blue-600 mr-2"></i>
+                        Selected Patients For Reminder
+                    </h3>
+                </div>
+
+                <!-- Modal Content -->
+                <div class="p-6 overflow-y-auto flex-grow">
+                    <p class="text-gray-600 mb-4">
+                        You have selected <span id="selected-count" class="font-bold">0</span> patients for reminders
+                    </p>
+
+                    <div class="border border-gray-200 rounded-lg overflow-hidden">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Patient Account No.
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200" id="selected-patients-list">
+                                <!-- Will be populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="p-6 border-t border-gray-200 flex justify-end space-x-3">
+                    <button onclick="closeMultipleSelectionModal()"
+                        class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        Cancel
+                    </button>
+                    <button onclick="sendToMultipleConfirmed()"
+                        class="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700">
+                        Send Reminders
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script id="render-block">
+
+        // Configuration and Data
+        const table_headers = [
+            { key: 'pid', label: 'Acct No' },
+            { key: 'event_status', label: 'Last Status' },
+            { key: 'event_time_est', label: 'Time (EST)' },
+            { key: 'simplified_status', label: 'Status' }
+        ];
+
+        // Add these constants at the top of your script
+        const ITEMS_PER_PAGE = 20;
+        let currentPage = 1;
+        let totalPages = 1;
+
+        let currentData = [];         // Original full dataset
+        let filteredData = [];        // Currently filtered data (what's visible)
+        let selectedRows = new Set(); // Stores selected patient IDs
+
+        // Custom event dispatcher for debugging
+        function dispatchCustomEvent(eventName, detail = {}) {
+            console.log(`[CUSTOM EVENT] ${eventName}:`, detail);
+            const event = new CustomEvent(eventName, { detail });
+            document.dispatchEvent(event);
+        }
+
+        // Utility Functions
+        function getStatusBadgeClass(status) {
+            switch (status.toLowerCase()) {
+                case 'completed':
+                    return 'status-completed';
+                case 'viewed':
+                    return 'status-viewed';
+                case 'sent':
+                    return 'status-sent';
+                default:
+                    return 'status-pending';
+            }
+        }
+
+        function getStatusIcon(status) {
+            switch (status.toLowerCase()) {
+                case 'completed':
+                    return 'fas fa-check-circle';
+                case 'viewed':
+                    return 'fas fa-eye';
+                case 'sent':
+                    return 'fas fa-paper-plane';
+                default:
+                    return 'fas fa-clock';
+            }
+        }
+
+        // Modal Functions
+        function showModal(message = 'Processing...') {
+            document.getElementById('loading-message').textContent = message;
+            document.getElementById('loading-modal').classList.remove('hidden');
+        }
+
+        function hideModal() {
+            document.getElementById('loading-modal').classList.add('hidden');
+        }
+
+        function showToast(message = '', isError = false) {
+            const container = document.getElementById('toast-container');
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            console.log('[Toast] Showing toast...');
+
+            toastMessage.textContent = message;
+
+            if (isError) {
+                // Error styling
+                toast.className =
+                    'toast bg-red-400 text-white rounded-lg shadow-lg border-l-4 border-red-700 p-4 max-w-sm';
+                toastIcon.innerHTML = `
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-5h2v2h-2v-2zm0-6h2v4h-2V7z" clip-rule="evenodd"/>
+            `;
+            } else {
+                // Success styling
+                toast.className =
+                    'toast bg-green-500 text-white rounded-lg shadow-lg border-l-4 border-green-700 p-4 max-w-sm';
+                toastIcon.innerHTML = `
+            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 00-1.414 0L8 12.586 4.707 9.293a1 1 0 00-1.414 1.414l4 4a1 1 0 001.414 0l8-8a1 1 0 000-1.414z" clip-rule="evenodd"/>
+            `;
+            }
+
+            // Make container visible
+            container.classList.remove('hidden');
+
+            // Force reflow for animation
+            void toast.offsetWidth;
+
+            // Add show class to trigger transition
+            toast.classList.add('show');
+
+            // Auto hide after 5s
+            setTimeout(() => {
+                hideToast();
+            }, 5000);
+        }
+
+        function hideToast() {
+            const container = document.getElementById('toast-container');
+            const toast = document.getElementById('toast');
+
+            console.log('[Toast] Hiding toast...');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+                container.classList.add('hidden');
+                console.log('[Toast] Toast hidden.');
+            }, 1000); // Match CSS transition duration
+        }
+
+        // Mock data generation function
+        function generateMockEvents(count = 5) {
+            console.log(`[fakedatafortest]`);
+            const eventTypes = [
+                "form-viewed",
+                "link-sent-success",
+                "test-form-viewed",
+                "form-fax-success",
+                "medicare-form-viewed"
+            ];
+
+            const simplifiedStatusMap = {
+                "form-viewed": "VIEWED",
+                "link-sent-success": "SENT",
+                "test-form-viewed": "VIEWED",
+                "form-fax-success": "COMPLETED",
+                "medicare-form-viewed": "VIEWED"
+            };
+
+            const categoryMap = {
+                "form-viewed": "standard-form-viewed",
+                "link-sent-success": "standard-link-sent",
+                "test-form-viewed": "standard-test-viewed",
+                "form-fax-success": "standard-form-completed",
+                "medicare-form-viewed": "standard-medicare-viewed"
+            };
+
+            const getRandomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+            const pad = n => n.toString().padStart(2, '0');
+
+            const getTimeStrings = () => {
+                const now = new Date(Date.now() - getRandomInt(0, 86400000));
+                const utcDate = new Date(now.toISOString());
+                const estOffsetMs = 4 * 60 * 60 * 1000;
+                const estDate = new Date(utcDate.getTime() - estOffsetMs);
+
+                const format = d =>
+                    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
+                    `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+
+                return {
+                    event_time_utc: format(utcDate),
+                    event_time_est: format(estDate)
+                };
+            };
+
+            const mockData = [];
+
+            for (let i = 0; i < count; i++) {
+                const event = eventTypes[getRandomInt(0, eventTypes.length - 1)];
+                const times = getTimeStrings();
+
+                mockData.push({
+                    pid: getRandomInt(700000, 800000).toString(),
+                    event_status: event,
+                    status_category: categoryMap[event],
+                    priority: getRandomInt(1, 3),
+                    details: event === "form-fax-success" ?
+                        JSON.stringify({ status: "success", response: "Fax delivered" }) :
+                        "",
+                    event_time_utc: times.event_time_utc,
+                    event_time_est: times.event_time_est,
+                    simplified_status: simplifiedStatusMap[event]
+                });
+            }
+
+            return mockData;
+        }
+
+        async function getLogsAPI() {
+            console.log(`[getLogsAPI] called`);
+            showModal('Loading logs...');
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    const mockData = generateMockEvents(500);
+                    currentData = mockData;
+                    filteredData = [...mockData]; // FIXED: Initialize filteredData
+                    dispatchCustomEvent('dataLoaded', { count: mockData.length });
+                    hideModal();
+                    resolve(mockData);
+                }, 1000);
+            });
+        }
+
+        // FIXED: Table header generation with checkbox column
+        function generateTableHeaders() {
+            const headerRow = document.getElementById('table-header-row');
+            headerRow.innerHTML = ''; // Clear existing headers
+
+            // Add checkbox header
+            const checkboxHeader = document.createElement('th');
+            checkboxHeader.className = 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider';
+            checkboxHeader.innerHTML = `
+        <input type="checkbox" id="select-all-checkbox" class="checkbox-custom">
+    `;
+            headerRow.appendChild(checkboxHeader);
+
+            // Add data headers
+            table_headers.forEach(header => {
+                const th = document.createElement('th');
+                th.className = 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider';
+                th.textContent = header.label;
+                headerRow.appendChild(th);
+            });
+
+            // Add Actions column
+            const actionsHeader = document.createElement('th');
+            actionsHeader.className = 'px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider';
+            actionsHeader.textContent = 'Actions';
+            headerRow.appendChild(actionsHeader);
+        }
+
+        function generateTableRow(rowData, index) {
+            const tr = document.createElement('tr');
+            tr.className = 'table-row hover:bg-gray-50 transition-all duration-200';
+            tr.setAttribute('data-patient-acct-no', rowData.pid);
+            tr.setAttribute('data-row-index', index);
+
+            // Checkbox cell
+            const checkboxCell = document.createElement('td');
+            checkboxCell.className = 'px-6 py-4 whitespace-nowrap';
+            checkboxCell.innerHTML = `
+        <input type="checkbox" class="row-checkbox checkbox-custom" data-pid="${rowData.pid}">
+    `;
+            tr.appendChild(checkboxCell);
+
+            // Data cells
+            table_headers.forEach(header => {
+                const td = document.createElement('td');
+                td.className = 'px-6 py-4 whitespace-nowrap text-sm text-gray-900';
+
+                if (header.key === 'simplified_status') {
+                    td.innerHTML = `
+                <span class="status-badge ${getStatusBadgeClass(rowData[header.key])}">
+                    <i class="${getStatusIcon(rowData[header.key])} mr-1"></i>
+                    ${rowData[header.key]}
+                </span>
+            `;
+                } else if (header.key === 'priority') {
+                    const priorityColor = rowData[header.key] === 1 ? 'text-red-600' : 'text-yellow-600';
+                    td.innerHTML = `<span class="font-medium ${priorityColor}">${rowData[header.key]}</span>`;
+                } else {
+                    td.textContent = rowData[header.key] || '-';
+                }
+
+                tr.appendChild(td);
+            });
+
+            // Actions cell
+            const actionsCell = document.createElement('td');
+            actionsCell.className = 'px-6 py-4 whitespace-nowrap text-center';
+            actionsCell.innerHTML = `
+        <div class="flex justify-center space-x-2">
+            <button onclick="sendReminder('${rowData.pid}')" 
+                    class="action-button bg-blue-100 hover:bg-blue-200 text-blue-700 px-3 py-1 rounded-lg text-xs font-medium">
+                <i class="fas fa-paper-plane mr-1"></i>Send Again
+            </button>
+            <button onclick="viewPatientInfo('${rowData.pid}')" 
+                    class="action-button bg-green-100 hover:bg-green-200 text-green-700 px-3 py-1 rounded-lg text-xs font-medium">
+                <i class="fas fa-info-circle mr-1"></i>View Info
+            </button>
+        </div>
+    `;
+            tr.appendChild(actionsCell);
+
+            return tr;
+        }
+
+        function renderTable(data, page = 1) {
+            console.log(`[renderTable] called with ${data.length} records`);
+            dispatchCustomEvent('tableRenderStart', { dataCount: data.length, page });
+
+            showModal('Loading table data...');
+
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+
+            if (data.length === 0) {
+                console.log(`[renderTable] 0 records found`);
+                tbody.innerHTML = `
+            <tr>
+                <td colspan="${table_headers.length + 2}" class="px-6 py-4 text-center text-gray-500">
+                    <div class="flex flex-col items-center justify-center py-8">
+                        <i class="fas fa-inbox text-4xl text-gray-300 mb-2"></i>
+                        <p class="text-gray-500">No records found</p>
+                        <button onclick="resetFilters()" 
+                                class="mt-2 text-blue-600 hover:text-blue-800 text-sm font-medium">
+                            Reset filters
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+                updateTableStats(0, 0, 0);
+                document.getElementById('pagination-prev').disabled = true;
+                document.getElementById('pagination-next').disabled = true;
+                document.getElementById('page-info').textContent = 'Page 0 of 0';
+            } else {
+                console.log(`[renderTable] ${data.length} records found`);
+
+                totalPages = Math.ceil(data.length / ITEMS_PER_PAGE);
+                const startIdx = (page - 1) * ITEMS_PER_PAGE;
+                const paginatedData = data.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+
+                updateTableStats(data.length, startIdx + 1, Math.min(startIdx + ITEMS_PER_PAGE, data.length));
+
+                paginatedData.forEach((row, index) => {
+                    const tr = generateTableRow(row, index);
+                    tbody.appendChild(tr);
+                });
+
+                // FIXED: Add event listeners to checkboxes after rendering
+                addCheckboxEventListeners();
+                updatePaginationControls();
+                updateSelectAllCheckbox();
+                updateBulkActionButton();
+            }
+
+            dispatchCustomEvent('tableRenderComplete', { dataCount: data.length, page });
+            hideModal();
+        }
+
+        // FIXED: Separate function to add checkbox event listeners
+        function addCheckboxEventListeners() {
+            // Remove existing listeners first to prevent duplicates
+            document.querySelectorAll('.row-checkbox').forEach(checkbox => {
+                checkbox.removeEventListener('change', handleRowSelectionEvent);
+                checkbox.addEventListener('change', handleRowSelectionEvent);
+            });
+        }
+
+        // FIXED: Event handler function for row selection
+        function handleRowSelectionEvent(event) {
+            const checkbox = event.target;
+            const pid = checkbox.dataset.pid;
+
+            dispatchCustomEvent('rowSelectionChanged', {
+                pid,
+                checked: checkbox.checked,
+                totalSelected: selectedRows.size
+            });
+
+            if (checkbox.checked) {
+                selectedRows.add(pid);
+                console.log(`[Selection] Added ${pid}. Total selected: ${selectedRows.size}`);
+            } else {
+                selectedRows.delete(pid);
+                console.log(`[Selection] Removed ${pid}. Total selected: ${selectedRows.size}`);
+            }
+
+            updateBulkActionButton();
+            updateSelectAllCheckbox();
+        }
+
+        // FIXED: Handle select all functionality
+        function handleSelectAll(checkbox) {
+            dispatchCustomEvent('selectAllToggled', {
+                checked: checkbox.checked,
+                filteredDataCount: filteredData.length
+            });
+
+            const rowCheckboxes = document.querySelectorAll('.row-checkbox');
+
+            if (checkbox.checked) {
+                // FIXED: Use filteredData instead of currentData
+                filteredData.forEach(item => selectedRows.add(item.pid));
+                rowCheckboxes.forEach(cb => cb.checked = true);
+                console.log(`[Selection] Selected all ${filteredData.length} filtered items`);
+            } else {
+                selectedRows.clear();
+                rowCheckboxes.forEach(cb => cb.checked = false);
+                console.log(`[Selection] Cleared all selections`);
+            }
+
+            updateBulkActionButton();
+        }
+
+        function updateSelectAllCheckbox() {
+            const selectAllCheckbox = document.getElementById('select-all-checkbox');
+            const rowCheckboxes = document.querySelectorAll('.row-checkbox');
+            const checkedBoxes = document.querySelectorAll('.row-checkbox:checked');
+
+            if (checkedBoxes.length === 0) {
+                selectAllCheckbox.checked = false;
+                selectAllCheckbox.indeterminate = false;
+            } else if (checkedBoxes.length === rowCheckboxes.length && rowCheckboxes.length > 0) {
+                selectAllCheckbox.checked = true;
+                selectAllCheckbox.indeterminate = false;
+            } else {
+                selectAllCheckbox.checked = false;
+                selectAllCheckbox.indeterminate = true;
+            }
+        }
+
+        // FIXED: Update bulk action button visibility
+        function updateBulkActionButton() {
+            const bulkActionBtn = document.getElementById('bulk-action-btn');
+
+            if (selectedRows.size > 0) {
+                bulkActionBtn.classList.remove('hidden');
+                console.log(`[UI] Bulk action button shown (${selectedRows.size} selected)`);
+                dispatchCustomEvent('bulkActionButtonShown', { selectedCount: selectedRows.size });
+            } else {
+                bulkActionBtn.classList.add('hidden');
+                console.log(`[UI] Bulk action button hidden`);
+                dispatchCustomEvent('bulkActionButtonHidden');
+            }
+        }
+
+        function updatePaginationControls() {
+            console.log(`[updatePaginationControls] called`);
+            const prevBtn = document.querySelector('#pagination-prev');
+            const nextBtn = document.querySelector('#pagination-next');
+            const pageInfo = document.querySelector('#page-info');
+
+            prevBtn.disabled = currentPage === 1;
+            nextBtn.disabled = currentPage === totalPages;
+
+            pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+        }
+
+        function updateTableStats(totalRecords, showingFrom = 0, showingTo = 0) {
+            document.getElementById('total-records').textContent = totalRecords;
+            document.getElementById('showing-from').textContent = showingFrom;
+            document.getElementById('showing-to').textContent = showingTo;
+        }
+
+        function updateMetrics(data) {
+            const totalSubmissions = data.filter(item => item.simplified_status === 'COMPLETED').length;
+            const totalLinks = data.filter(item => item.event_status.includes('link-sent')).length;
+            const totalViews = data.filter(item => item.event_status.includes('viewed')).length;
+
+            document.getElementById('total-submissions').textContent = totalSubmissions;
+            document.getElementById('total-links').textContent = totalLinks;
+            document.getElementById('total-views').textContent = totalViews;
+        }
+
+        // FIXED: Filter function
+        function filterData(data, query = '', statusFilter = '') {
+            console.log(`[filterData] called with query: "${query}", status: "${statusFilter}"`);
+
+            const filtered = data.filter(item => {
+                const matchesQuery = query === '' ||
+                    item.pid.includes(query) ||
+                    item.event_status.toLowerCase().includes(query.toLowerCase());
+
+                const matchesStatus = statusFilter === '' ||
+                    item.simplified_status === statusFilter;
+
+                return matchesQuery && matchesStatus;
+            });
+
+            // FIXED: Update filteredData properly
+            filteredData = filtered;
+
+            dispatchCustomEvent('dataFiltered', {
+                originalCount: data.length,
+                filteredCount: filtered.length,
+                query,
+                statusFilter
+            });
+
+            return filtered;
+        }
+
+        // Show multiple selection modal
+        function showMultipleSelectionModal() {
+            console.log(`[showMultipleSelectionModal] ${selectedRows.size} patients selected`);
+            dispatchCustomEvent('multipleSelectionModalOpened', { selectedCount: selectedRows.size });
+
+            if (selectedRows.size === 0) {
+                showToast('No patients selected', true);
+                return;
+            }
+
+            document.getElementById('selected-count').textContent = selectedRows.size;
+
+            const tbody = document.getElementById('selected-patients-list');
+            tbody.innerHTML = '';
+
+            // FIXED: Get selected patients from filteredData
+            const selectedPatients = currentData.filter(item => selectedRows.has(item.pid));
+
+            selectedPatients.forEach(patient => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50';
+                tr.innerHTML = `
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                ${patient.pid}
+            </td>
+        `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('multiple-selected-patients-modal').classList.remove('hidden');
+        }
+
+        function closeMultipleSelectionModal() {
+            console.log(`[closeMultipleSelectionModal] cancelled`);
+            dispatchCustomEvent('multipleSelectionModalClosed', { cancelled: true });
+            document.getElementById('multiple-selected-patients-modal').classList.add('hidden');
+        }
+
+        async function sendToMultipleConfirmed() {
+            console.log(`[sendToMultipleConfirmed] sending to ${selectedRows.size} patients`);
+            dispatchCustomEvent('bulkSendStarted', { selectedCount: selectedRows.size });
+
+            showModal(`Sending reminders to ${selectedRows.size} patients...`);
+
+            try {
+                // Simulate sending
+                await new Promise(resolve => setTimeout(resolve, 2000));
+
+                hideModal();
+                closeMultipleSelectionModal();
+
+                showToast(`Successfully sent reminders to ${selectedRows.size} patients`, false);
+
+                // Clear selections
+                selectedRows.clear();
+                document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = false);
+                document.getElementById('select-all-checkbox').checked = false;
+                updateBulkActionButton();
+                updateSelectAllCheckbox();
+
+                dispatchCustomEvent('bulkSendCompleted', { successCount: selectedRows.size });
+
+            } catch (error) {
+                hideModal();
+                showToast('Error sending reminders', true);
+                console.error('Error sending reminders:', error);
+                dispatchCustomEvent('bulkSendFailed', { error: error.message });
+            }
+        }
+
+        function resetFilters() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('status-filter').value = '';
+            currentPage = 1;
+            selectedRows.clear(); // Clear selections when resetting
+            renderTable(currentData, currentPage);
+            dispatchCustomEvent('filtersReset');
+        }
+
+        // Action functions
+        async function sendReminder(pid) {
+            console.log(`[sendReminder] to ${pid}`);
+            // Mock API implementation
+            showModal('Sending reminder...');
+            setTimeout(() => {
+                hideModal();
+                showToast(`Reminder sent to ${pid}`, false);
+            }, 1000);
+        }
+
+        function viewPatientInfo(pid) {
+            console.log(`[viewPatientInfo] for ${pid}`);
+            // Mock implementation
+            showToast(`Viewing info for patient ${pid}`, false);
+        }
+
+        // FIXED: Main initialization function
+        async function initializeDashboard() {
+            try {
+                console.log('[initializeDashboard] Starting...');
+                dispatchCustomEvent('dashboardInitStart');
+
+                // Generate table headers
+                generateTableHeaders();
+
+                // Load data
+                const data = await getLogsAPI();
+
+                // Initial render
+                renderTable(data);
+                updateMetrics(data);
+
+                // FIXED: Set up event listeners properly
+                setupEventListeners();
+
+                console.log('[initializeDashboard] Complete');
+                dispatchCustomEvent('dashboardInitComplete', { recordCount: data.length });
+
+            } catch (error) {
+                console.error('Error initializing dashboard:', error);
+                showToast('Error loading dashboard data', true);
+                dispatchCustomEvent('dashboardInitFailed', { error: error.message });
+            }
+        }
+
+        // Function to update button colors
+        function setStatusButtonColors(activeStatus = '') {
+            console.log(`[status-change] color for ${activeStatus}`);
+            
+            const buttons = document.querySelectorAll('.status-filter-btn');
+
+            buttons.forEach(button => {
+                const buttonStatus = button.dataset.status || '';
+                if (buttonStatus === activeStatus) {
+                    // Active state
+                    button.classList.remove('bg-gray-200', 'text-gray-700');
+                    button.classList.add('bg-blue-500', 'text-white');
+                } else {
+                    // Inactive state
+                    button.classList.remove('bg-blue-500', 'text-white');
+                    button.classList.add('bg-gray-200', 'text-gray-700');
+                }
+            });
+        }
+
+        // FIXED: Separate function for setting up event listeners
+        function setupEventListeners() {
+            // Select all checkbox
+            const selectAllCheckbox = document.getElementById('select-all-checkbox');
+            if (selectAllCheckbox) {
+                selectAllCheckbox.addEventListener('change', function () {
+                    handleSelectAll(this);
+                });
+            }
+
+            // Bulk action button
+            const bulkActionBtn = document.getElementById('bulk-action-btn');
+            if (bulkActionBtn) {
+                bulkActionBtn.addEventListener('click', showMultipleSelectionModal);
+            }
+
+            // Search input
+            const searchInput = document.getElementById('search-input');
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    currentPage = 1;
+                    selectedRows.clear(); // Clear selections when filtering
+                    const filtered = filterData(currentData, e.target.value,
+                        document.getElementById('status-filter').value);
+                    renderTable(filtered, currentPage);
+                });
+            }
+
+            // Status filter
+            const statusFilter = document.getElementById('status-filter');
+            if (statusFilter) {
+                statusFilter.addEventListener('change', (e) => {
+                    currentPage = 1;
+                    selectedRows.clear(); // Clear selections when filtering
+                    const filtered = filterData(currentData,
+                        document.getElementById('search-input').value, e.target.value);
+                    renderTable(filtered, currentPage);
+                });
+            }
+
+            // Pagination
+            const prevBtn = document.getElementById('pagination-prev');
+            const nextBtn = document.getElementById('pagination-next');
+
+            if (prevBtn) {
+                prevBtn.addEventListener('click', () => {
+                    if (currentPage > 1) {
+                        currentPage--;
+                        renderTable(filteredData, currentPage);
+                    }
+                });
+            }
+
+            if (nextBtn) {
+                nextBtn.addEventListener('click', () => {
+                    if (currentPage < totalPages) {
+                        currentPage++;
+                        renderTable(filteredData, currentPage);
+                    }
+                });
+            }
+
+            // Status filter buttons (if they exist)
+            document.querySelectorAll('.status-filter-btn').forEach(button => {
+                button.addEventListener('click', () => {
+                    const status = button.dataset.status || '';
+                    const dropdown = document.getElementById('status-filter');
+                    if (dropdown) {
+                        setStatusButtonColors(status);
+                        dropdown.value = status;
+                        dropdown.dispatchEvent(new Event('change'));
+                        
+                    }
+                });
+            });
+
+            console.log('[setupEventListeners] All event listeners configured');
+        }
+
+        // Custom event listeners for debugging
+        document.addEventListener('rowSelectionChanged', (e) => {
+            console.log(`[EVENT LISTENER] Row selection changed:`, e.detail);
+        });
+
+        document.addEventListener('bulkActionButtonShown', (e) => {
+            console.log(`[EVENT LISTENER] Bulk action button shown:`, e.detail);
+        });
+
+        document.addEventListener('dataFiltered', (e) => {
+            console.log(`[EVENT LISTENER] Data filtered:`, e.detail);
+        });
+
+        // Start the application
+        document.addEventListener('DOMContentLoaded', initializeDashboard);
+
+    </script>
+
+    <script>
+        // just to change theme randomly ---
+        // Optional: Function to change themes dynamically (useful for testing)
+        function changeThemes() {
+            const targetIds = ['total-submissions-card', 'total-links-card', 'total-views-card'];
+            const themeVariations = [
+                'ocean-breeze', 'sunset-glow', 'forest-canopy', 'corporate-steel',
+                'midnight-aurora', 'golden-hour', 'tech-mint', 'royal-velvet',
+                'storm-cloud', 'electric-lime', 'crimson-edge', 'arctic-blue',
+                'ember-flame', 'sage-wisdom', 'plum-shadow'
+            ];
+
+            targetIds.forEach(function (id) {
+                const element = document.getElementById(id);
+                if (element) {
+                    // Remove all existing theme classes
+                    themeVariations.forEach(theme => element.classList.remove(theme));
+                    // Add new random theme
+                    const randomTheme = themeVariations[Math.floor(Math.random() * themeVariations.length)];
+                    element.classList.add(randomTheme);
+                }
+            });
+        }
+
+        // Start the application
+        document.addEventListener('DOMContentLoaded', () => {
+            changeThemes();
+        });
+
+
+    </script>
+</body>
+
+</html>
